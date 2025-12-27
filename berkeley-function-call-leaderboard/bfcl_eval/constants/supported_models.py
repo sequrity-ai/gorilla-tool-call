@@ -184,4 +184,7 @@ SUPPORTED_MODELS = [
     # Custom OpenAI-compatible endpoint models
     "sequrity-FC",
     "sequrity",
+    # Azure OpenAI endpoint models (model name from AZURE_OPENAI_MODEL_NAME env var)
+    "azure-openai-FC",
+    "azure-openai",
 ]

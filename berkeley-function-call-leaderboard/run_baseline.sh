@@ -4,8 +4,7 @@
 # Change to your working directory
 cd "$(dirname "$0")"
 
-# The real model name can be set via the OPENAI_MODEL_NAME environment variable in .env
-MODEL="gpt-5-mini-2025-08-07-FC"
+MODEL="gpt-4.1-nano-2025-04-14-FC"
 
 echo "=== Clearing cached results for $MODEL ==="
 rm -rf "result/$MODEL" "score/$MODEL"

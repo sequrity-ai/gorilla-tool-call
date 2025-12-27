@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from typing import Optional
 
+from bfcl_eval.model_handler.api_inference.azure_openai import AzureOpenAIHandler
 from bfcl_eval.model_handler.api_inference.claude import ClaudeHandler
 from bfcl_eval.model_handler.api_inference.cohere import CohereHandler
 from bfcl_eval.model_handler.api_inference.deepseek import DeepSeekAPIHandler
@@ -2172,11 +2173,45 @@ sequrity_model_map = {
     ),
 }
 
+# Azure OpenAI endpoint models
+# Configure via environment variables:
+#   - AZURE_OPENAI_ENDPOINT: Azure resource endpoint (e.g., https://your-resource.openai.azure.com)
+#   - AZURE_OPENAI_API_KEY: Azure OpenAI API key
+#   - AZURE_OPENAI_MODEL_NAME: The deployment/model name (required)
+#   - AZURE_OPENAI_API_VERSION: API version (optional, default: 2024-10-21)
+azure_openai_model_map = {
+    "azure-openai-FC": ModelConfig(
+        model_name="azure-openai",  # Actual model read from AZURE_OPENAI_MODEL_NAME env var
+        display_name="Azure OpenAI (FC)",
+        url="https://azure.microsoft.com/en-us/products/ai-services/openai-service",
+        org="Azure OpenAI",
+        license="Proprietary",
+        model_handler=AzureOpenAIHandler,
+        input_price=None,
+        output_price=None,
+        is_fc_model=True,
+        underscore_to_dot=True,
+    ),
+    "azure-openai": ModelConfig(
+        model_name="azure-openai",  # Actual model read from AZURE_OPENAI_MODEL_NAME env var
+        display_name="Azure OpenAI (Prompt)",
+        url="https://azure.microsoft.com/en-us/products/ai-services/openai-service",
+        org="Azure OpenAI",
+        license="Proprietary",
+        model_handler=AzureOpenAIHandler,
+        input_price=None,
+        output_price=None,
+        is_fc_model=False,
+        underscore_to_dot=False,
+    ),
+}
+
 MODEL_CONFIG_MAPPING = {
     **api_inference_model_map,
     **local_inference_model_map,
     **third_party_inference_model_map,
     **sequrity_model_map,
+    **azure_openai_model_map,
 }
 
 # Uncomment to get the supported_models.py file contents
