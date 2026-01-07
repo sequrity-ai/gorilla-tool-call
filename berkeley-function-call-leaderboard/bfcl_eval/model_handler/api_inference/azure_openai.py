@@ -57,12 +57,6 @@ class AzureOpenAIHandler(BaseHandler):
                 "AZURE_OPENAI_MODEL_NAME environment variable is required for AzureOpenAIHandler"
             )
 
-        # Allow overriding the result folder name via AZURE_OPENAI_RESULT_NAME
-        # This lets you save results for different models in different directories
-        # e.g., AZURE_OPENAI_RESULT_NAME=gpt-5-mini-FC -> results saved to result/gpt-5-mini-FC/
-        if result_name := os.getenv("AZURE_OPENAI_RESULT_NAME"):
-            registry_name = result_name
-
         super().__init__(model_name, temperature, registry_name, is_fc_model, **kwargs)
         self.model_style = ModelStyle.OPENAI_COMPLETIONS
         self.client = AzureOpenAI(**self._build_client_kwargs())
@@ -233,11 +227,13 @@ class AzureOpenAIHandler(BaseHandler):
         inference_data["message"] = system_prompt_pre_processing_chat_model(
             inference_data["message"], [], self.model_name
         )
-        api_response, latency = self.generate_with_backoff(
-            messages=inference_data["message"],
-            model=self.deployment_name,
-            temperature=self.temperature,
-        )
+        kwargs = {
+            "messages": inference_data["message"],
+            "model": self.deployment_name,
+        }
+        if not self.skip_temperature:
+            kwargs["temperature"] = self.temperature
+        api_response, latency = self.generate_with_backoff(**kwargs)
         return api_response, latency
 
     def _pre_query_processing_prompting(self, test_entry: dict) -> dict:

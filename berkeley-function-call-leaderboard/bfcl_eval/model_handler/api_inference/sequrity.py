@@ -6,7 +6,7 @@ and session management (X-Session-Id header tracking across requests).
 
 Configuration is done via environment variables:
 - SEQURITY_BASE_URL: The base URL for the API (e.g., http://127.0.0.1:8000/v1)
-- SEQURITY_API_KEY: The Bearer token for authentication
+- SEQURITY_BEARER_TOKEN: The Bearer token for authentication
 - SEQURITY_MODEL_NAME: The model name sent to the API (required)
 - SEQURITY_CONFIG_FILE: Path to JSON config file for headers (optional, default: sequrity_config.json)
 """
@@ -72,6 +72,9 @@ class SequrityHandler(BaseHandler):
         self._session_id: Optional[str] = None
         # Extra headers from config file
         self._extra_headers = self._build_extra_headers()
+        self.skip_temperature = os.getenv(
+            "SEQURITY_SKIP_TEMPERATURE", "false"
+        ).lower() in ("1", "true", "yes")
 
     def _load_config_file(self) -> dict:
         """Load configuration from JSON file."""
@@ -110,6 +113,14 @@ class SequrityHandler(BaseHandler):
             else:
                 headers[header_name] = str(header_value)
 
+        # read X-Api-Key from environment variable
+        if "SEQURITY_LLM_KEY" in os.environ:
+            headers["X-Api-Key"] = os.getenv("SEQURITY_LLM_KEY")
+        else:
+            raise ValueError(
+                "SEQURITY_LLM_KEY environment variable is required for SequrityHandler"
+            )
+
         return headers
 
     def _build_client_kwargs(self) -> dict:
@@ -117,11 +128,11 @@ class SequrityHandler(BaseHandler):
         kwargs = {}
 
         # Required: API key (Bearer token)
-        if api_key := os.getenv("SEQURITY_API_KEY"):
+        if api_key := os.getenv("SEQURITY_BEARER_TOKEN"):
             kwargs["api_key"] = api_key
         else:
             raise ValueError(
-                "SEQURITY_API_KEY environment variable is required for SequrityHandler"
+                "SEQURITY_BEARER_TOKEN environment variable is required for SequrityHandler"
             )
 
         # Required: Base URL
@@ -160,6 +171,8 @@ class SequrityHandler(BaseHandler):
             return default_decode_ast_prompting(result, language, has_tool_call_tag)
 
     def decode_execute(self, result, has_tool_call_tag):
+        # FIXME: This function is called by base_handler's inference_multi_turn_FC,
+        # but it cannot decode final_return_value (I'm not sure whether fianl_return_value should be decoded there)
         if self.is_fc_model:
             return convert_to_function_call(result)
         else:
@@ -209,8 +222,9 @@ class SequrityHandler(BaseHandler):
         kwargs = {
             "messages": message,
             "model": self.model_name,
-            "temperature": self.temperature,
         }
+        if not self.skip_temperature:
+            kwargs["temperature"] = self.temperature
 
         if len(tools) > 0:
             kwargs["tools"] = tools
@@ -303,11 +317,13 @@ class SequrityHandler(BaseHandler):
             "message": repr(inference_data["message"])
         }
 
-        return self.generate_with_backoff(
-            messages=inference_data["message"],
-            model=self.model_name,
-            temperature=self.temperature,
-        )
+        kwargs = {
+            "messages": inference_data["message"],
+            "model": self.model_name,
+        }
+        if not self.skip_temperature:
+            kwargs["temperature"] = self.temperature
+        return self.generate_with_backoff(**kwargs)
 
     def _pre_query_processing_prompting(self, test_entry: dict) -> dict:
         # Reset session ID at the start of each new test case

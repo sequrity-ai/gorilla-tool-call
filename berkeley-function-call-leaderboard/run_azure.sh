@@ -8,7 +8,7 @@
 #   AZURE_OPENAI_ENDPOINT    - Your Azure OpenAI resource endpoint (e.g., https://your-resource.openai.azure.com)
 #   AZURE_OPENAI_API_KEY     - Your Azure OpenAI API key
 #   AZURE_OPENAI_MODEL_NAME  - Your deployment/model name (e.g., gpt-4o-mini)
-#   AZURE_OPENAI_API_VERSION - (Optional) API version (default: 2024-10-21)
+#   AZURE_OPENAI_SKIP_TEMPERATURE - (optional) Set to true to skip temperature parameter
 
 cd "$(dirname "$0")"
 
@@ -23,12 +23,11 @@ echo "=== Clearing cached results for $MODEL ==="
 rm -rf "result/$MODEL" "score/$MODEL"
 
 echo "=== Generating responses for $MODEL ==="
-uv run --env-file .env bfcl generate --model $MODEL --run-ids
+uv run --env-file .env bfcl generate --model $MODEL --test-category multi_turn_base --run-ids
 
 echo ""
 echo "=== Evaluating results ==="
-uv run --env-file .env bfcl evaluate --model $MODEL --test-category simple_python --partial-eval
-
+uv run --env-file .env bfcl evaluate --model $MODEL --test-category multi_turn_base --partial-eval
 echo ""
 echo "=== Results are in: ==="
 echo "  - Generated responses: result/$MODEL/"
