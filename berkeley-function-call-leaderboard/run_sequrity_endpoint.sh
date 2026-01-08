@@ -54,11 +54,11 @@ echo ""
 echo "=== Generating responses for $MODEL ==="
 # Use --run-ids to run specific test cases from test_case_ids_to_generate.json
 # Or use --test-category to run specific categories (e.g., simple_python, live_simple)
-uv run --env-file .env bfcl generate --model $MODEL --test-category simple_python,multi_turn_base --run-ids
+uv run --env-file .env bfcl generate --model $MODEL --test-category multi_turn_base --run-ids
 
 echo ""
 echo "=== Evaluating results ==="
-uv run --env-file .env bfcl evaluate --model $MODEL --test-category simple_python,multi_turn_base --partial-eval
+uv run --env-file .env bfcl evaluate --model $MODEL --test-category multi_turn_base --partial-eval
 echo ""
 echo "=== Results are in: ==="
 echo "  - Generated responses: result/$MODEL/"

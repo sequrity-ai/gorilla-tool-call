@@ -174,6 +174,8 @@ class SequrityHandler(BaseHandler):
         # FIXME: This function is called by base_handler's inference_multi_turn_FC,
         # but it cannot decode final_return_value (I'm not sure whether fianl_return_value should be decoded there)
         if self.is_fc_model:
+            if isinstance(result, str):
+                return []
             return convert_to_function_call(result)
         else:
             return default_decode_execute_prompting(result)
