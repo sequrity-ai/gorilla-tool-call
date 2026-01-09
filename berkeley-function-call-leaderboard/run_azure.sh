@@ -14,7 +14,8 @@ cd "$(dirname "$0")"
 
 # Use the generic azure-openai model (reads actual model from AZURE_OPENAI_MODEL_NAME env var)
 # Available models: azure-openai-FC (function calling), azure-openai (prompting)
-MODEL="azure-openai-FC"
+# MODEL="azure-openai-FC"
+MODEL="azure-openai"
 
 echo "=== Running Azure OpenAI ($MODEL) ==="
 echo ""
@@ -23,7 +24,7 @@ echo "=== Clearing cached results for $MODEL ==="
 rm -rf "result/$MODEL" "score/$MODEL"
 
 echo "=== Generating responses for $MODEL ==="
-uv run --env-file .env bfcl generate --model $MODEL --test-category multi_turn_base --run-ids
+uv run --env-file .env bfcl generate --model $MODEL --num-threads 10 --test-category multi_turn_base # --run-ids
 
 echo ""
 echo "=== Evaluating results ==="

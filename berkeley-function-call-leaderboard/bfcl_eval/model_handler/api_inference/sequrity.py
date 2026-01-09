@@ -242,6 +242,20 @@ class SequrityHandler(BaseHandler):
     def _compile_tools(self, inference_data: dict, test_entry: dict) -> dict:
         functions: list = test_entry["function"]
         tools = convert_to_tool(functions, GORILLA_TO_OPENAPI, self.model_style)
+
+        # Inject output schema into tool description for Sequrity Endpoint
+        for tool in tools:
+            # Check if it follows the OpenAI tool structure
+            if "type" in tool and tool["type"] == "function" and "function" in tool:
+                func_body = tool["function"]
+                if "response" in func_body:
+                    response_json = json.dumps(func_body["response"])
+                    func_body["description"] += (
+                        f" The response field has the following schema: {response_json}"
+                    )
+                    # Remove 'response' field to ensure strict OpenAI compatibility
+                    del func_body["response"]
+
         inference_data["tools"] = tools
         return inference_data
 

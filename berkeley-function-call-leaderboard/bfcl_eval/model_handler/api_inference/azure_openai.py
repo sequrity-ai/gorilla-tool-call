@@ -14,6 +14,7 @@ Configuration is done via environment variables:
 import json
 import os
 import time
+from typing import Any
 
 from openai import AzureOpenAI, RateLimitError
 
@@ -221,36 +222,84 @@ class AzureOpenAIHandler(BaseHandler):
 
         return inference_data
 
+    def _add_reasoning_content_if_available_FC(
+        self, api_response: Any, response_data: dict
+    ) -> None:
+        """
+        OpenAI models don't show reasoning content in the api response,
+        but many other models that use the OpenAI interface do, such as DeepSeek and Grok.
+        This method is included here to avoid code duplication.
+
+        These models often don't take reasoning content in the chat history for next turn.
+        Thus, this method saves reasoning content to response_data (for local result file) if present in the response,
+        but does not include it in the chat history.
+        """
+        # Original assistant message object (contains `reasoning_content` on DeepSeek).
+        message = api_response.choices[0].message
+
+        # Preserve tool_call information but strip the unsupported `reasoning_content` field before inserting into chat history.
+        if getattr(message, "tool_calls", None):
+            assistant_message = {
+                "role": "assistant",
+                "content": message.content,
+                "tool_calls": [
+                    {
+                        "id": tool_call.id,
+                        "type": tool_call.type,
+                        "function": {
+                            "name": tool_call.function.name,
+                            "arguments": tool_call.function.arguments,
+                        },
+                    }
+                    for tool_call in message.tool_calls
+                ],
+            }
+            response_data["model_responses_message_for_chat_history"] = (
+                assistant_message
+            )
+
+        # If no tool_calls, we still need to strip reasoning_content.
+        elif hasattr(message, "reasoning_content"):
+            response_data["model_responses_message_for_chat_history"] = {
+                "role": "assistant",
+                "content": message.content,
+            }
+
+        # Capture the reasoning trace so it can be logged to the local result file.
+        if hasattr(message, "reasoning_content"):
+            response_data["reasoning_content"] = message.reasoning_content
+
     #### Prompting methods ####
 
     def _query_prompting(self, inference_data: dict):
-        inference_data["message"] = system_prompt_pre_processing_chat_model(
-            inference_data["message"], [], self.model_name
-        )
+        inference_data["inference_input_log"] = {
+            "message": repr(inference_data["message"])
+        }
+
         kwargs = {
             "messages": inference_data["message"],
             "model": self.deployment_name,
         }
+
         if not self.skip_temperature:
             kwargs["temperature"] = self.temperature
-        api_response, latency = self.generate_with_backoff(**kwargs)
-        return api_response, latency
+
+        return self.generate_with_backoff(**kwargs)
 
     def _pre_query_processing_prompting(self, test_entry: dict) -> dict:
         functions: list = test_entry["function"]
-        test_category: str = test_entry["id"].rsplit("_", 1)[0]
+        test_entry_id: str = test_entry["id"]
 
-        functions = system_prompt_pre_processing_chat_model(
-            [], functions, self.model_name, test_category
-        )
         test_entry["question"][0] = system_prompt_pre_processing_chat_model(
-            test_entry["question"][0], [], self.model_name
+            test_entry["question"][0], functions, test_entry_id
         )
-        return {"message": [], "functions": functions}
+
+        return {"message": []}
 
     def _parse_query_response_prompting(self, api_response) -> dict:
         return {
             "model_responses": api_response.choices[0].message.content,
+            "model_responses_message_for_chat_history": api_response.choices[0].message,
             "input_token": api_response.usage.prompt_tokens,
             "output_token": api_response.usage.completion_tokens,
         }
@@ -286,3 +335,24 @@ class AzureOpenAIHandler(BaseHandler):
         )
         inference_data["message"].append({"role": "user", "content": formatted_result})
         return inference_data
+
+    def _add_reasoning_content_if_available_prompting(
+        self, api_response: Any, response_data: dict
+    ) -> None:
+        """
+        OpenAI models don't show reasoning content in the api response,
+        but many other models that use the OpenAI interface do, such as DeepSeek and Grok.
+        This method is included here to avoid code duplication.
+
+        These models often don't take reasoning content in the chat history for next turn.
+        Thus, this method saves reasoning content to response_data (for local result file) if present in the response,
+        but does not include it in the chat history.
+        """
+        message = api_response.choices[0].message
+        if hasattr(message, "reasoning_content"):
+            response_data["reasoning_content"] = message.reasoning_content
+            # Reasoning content should not be included in the chat history
+            response_data["model_responses_message_for_chat_history"] = {
+                "role": "assistant",
+                "content": str(response_data["model_responses"]),
+            }
