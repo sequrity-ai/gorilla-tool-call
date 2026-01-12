@@ -1,0 +1,36 @@
+{
+    "headers": {
+        "X-Security-Policy": {
+            "language": "sqrt",
+            "codes": "",
+            "auto_gen": false
+        },
+        "X-Security-Features": [
+            {
+                "feature_name": "Dual LLM",
+                "config_json": "{\"mode\": \"standard\"}"
+            }
+        ],
+        "X-Security-Config": {
+            "min_num_tools_for_filtering": 10,
+            "cache_tool_result": "none",
+            "max_pllm_attempts": 12,
+            "clear_history_every_n_attempts": 4,
+            "disable_rllm": false,
+            "pllm_debug_info_level": "normal",
+            "clear_session_meta": "never",
+            "max_n_turns": 50,
+            "enable_multi_step_planning": false,
+            "enabled_internal_tools": [
+                "parse_with_ai",
+                "verify_hypothesis"
+            ],
+            "restate_user_query_before_planning": false,
+            "n_plans": null,
+            "plan_reduction": "best",
+            "rllm_confidence_score_threshold": 0.2,
+            "reduced_grammar_for_rllm_review": true,
+            "strip_final_return_value": true
+        }
+    }
+}
